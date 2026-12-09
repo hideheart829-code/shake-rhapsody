@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#7a4a2b">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="手搖狂想曲">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+
+<title>手搖狂想曲</title>
+<meta name="claude:search" content="手搖狂想曲是一款Q版可愛風的手搖飲料店經營遊戲原型，玩法致敬2000年的經典飲料店模擬遊戲。玩家自由搭配三十多種材料、調整比例與甜度研發飲料，做市場調查、取名上架，在商業區、住宅區、工業區、學區開店營業，點路人拉客、雇員工、買道具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 熱鬧可愛的台灣街邊手搖店，懷舊又俏皮
+   IDEA: 一間會營業的飲料店招牌與櫃台，菜單板與調飲吧台
+   PICTURE: 街景畫布：粉白條紋雨棚、Q版路人、杯子搖晃
+   COLOUR and TYPE: 奶茶棕 + 鮮奶白 + 草莓粉點綴；Huninn 圓體
+   LAYOUT: 1280×720 橫式遊戲機殼，上方狀態列、左側功能、右側工作台 */
+:root{--tea:#7a4a2b;--tea2:#a8673f;--milk:#fff6e8;--cream:#ffe9cc;--pink:#ff6f9c;--mint:#3fbf9b;--ink:#3a2418;--line:#e6c9a6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#3a2418;overflow:hidden;font-family:Huninn,"PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink)}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center;background:var(--milk);overflow:hidden;border-radius:18px;box-shadow:0 20px 60px #0008}
+.scr{position:absolute;inset:0;display:none}.scr.on{display:block}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:10px 18px;font-size:18px;background:var(--tea);color:#fff;box-shadow:0 4px 0 #4a2a16;transition:transform .08s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #4a2a16}
+button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button.pk{background:var(--pink);box-shadow:0 4px 0 #b8466c}
+button.mt{background:var(--mint);box-shadow:0 4px 0 #2a8a6f}
+button.gh{background:#fff;color:var(--tea);box-shadow:0 4px 0 var(--line)}
+button:disabled{opacity:.45;cursor:default}
+input[type=text]{font:inherit;font-size:20px;padding:10px 14px;border-radius:12px;border:3px solid var(--line);background:#fff;color:var(--ink);width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<style>
+#title{background:linear-gradient(#ffd9e6,#fff6e8 60%)}
+#title .logo{position:absolute;left:0;right:0;top:90px;text-align:center}
+#title h1{font-size:92px;margin:0;color:var(--tea);letter-spacing:4px;text-shadow:0 6px 0 #ffc2d6}
+#title p{font-size:22px;margin:8px 0 0;color:var(--tea2)}
+#title .btns{position:absolute;left:0;right:0;top:470px;display:flex;gap:20px;justify-content:center}
+#title .btns button{font-size:26px;padding:14px 40px}
+#titleCup{position:absolute;left:50%;top:250px;transform:translateX(-50%);animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateX(-50%) translateY(-10px) rotate(4deg)}}
+#title .foot{position:absolute;bottom:18px;width:100%;text-align:center;font-size:14px;color:var(--tea2)}
+</style>
+<section id="title" class="scr on">
+  <div class="logo"><h1>手搖狂想曲</h1><p>開一家自己的手搖飲料店，調出神飲料，或是穿腸毒汁</p></div>
+  <div id="titleCup"></div>
+  <div class="btns"><button class="pk" id="bNew">開新店</button><button id="bCont">繼續經營</button></div>
+  <div class="foot">原型版本 · 一間店、四個地段、三十多種材料</div>
+</section>
+
+<style>
+#setup{background:var(--cream);padding:40px 60px}
+#setup h2{font-size:40px;margin:0 0 6px}
+#setup .row{display:flex;gap:16px;align-items:center;margin:16px 0 26px;max-width:640px}
+.dcards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.dc{background:#fff;border:4px solid var(--line);border-radius:20px;padding:16px;cursor:pointer;text-align:left;color:var(--ink);box-shadow:none;font-size:16px}
+.dc.sel{border-color:var(--pink);background:#fff0f5}
+.dc b{font-size:26px;display:block;margin-bottom:6px}
+.dc svg{width:100%;height:90px;display:block;margin-bottom:8px;border-radius:12px}
+.dc small{display:block;color:var(--tea2);margin-top:6px;line-height:1.5}
+#setup .go{position:absolute;right:60px;bottom:40px;font-size:26px;padding:14px 46px}
+</style>
+<section id="setup" class="scr">
+  <h2>幫你的店取個名字</h2>
+  <div class="row"><input type="text" id="shopName" maxlength="10" placeholder="例如：阿明的搖搖屋"></div>
+  <h2>選擇開店地段</h2>
+  <p style="margin:0 0 14px;color:var(--tea2)">同一杯飲料，在不同地段評價可能完全不一樣喔！</p>
+  <div class="dcards" id="dcards"></div>
+  <button class="pk go" id="bOpen">開店！</button>
+</section>
+
+<style>
+#hub{background:var(--milk)}
+.top{position:absolute;left:0;right:0;top:0;height:64px;background:var(--tea);color:#fff;display:flex;align-items:center;gap:26px;padding:0 24px;font-size:20px}
+.top .nm{font-size:26px;flex:1}
+.top .st{background:#0002;border-radius:12px;padding:6px 14px;white-space:nowrap}
+.nav{position:absolute;left:0;top:64px;bottom:0;width:200px;background:var(--cream);padding:16px 14px;display:flex;flex-direction:column;gap:10px}
+.nav button{text-align:left;background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line);font-size:19px}
+.nav button.on{background:var(--tea);color:#fff;box-shadow:0 4px 0 #4a2a16}
+.nav .open{margin-top:auto;background:var(--pink);color:#fff;box-shadow:0 4px 0 #b8466c;font-size:22px;text-align:center}
+.main{position:absolute;left:200px;right:0;top:64px;bottom:0;padding:20px 24px;overflow:auto}
+.main h3{margin:0 0 12px;font-size:28px}
+.tip{color:var(--tea2);font-size:15px;margin:-6px 0 12px}
+.card{background:#fff;border:3px solid var(--line);border-radius:18px;padding:14px}
+</style>
+<section id="hub" class="scr">
+  <div class="top"><span class="nm" id="tName"></span><span class="st" id="tDay"></span><span class="st" id="tDist"></span><span class="st" id="tRep"></span><span class="st" id="tMoney"></span></div>
+  <div class="nav" id="nav"></div>
+  <div class="main" id="main"></div>
+</section>
+
+<style>
+#biz{background:#9fd3ff}
+#cv{position:absolute;left:0;top:0;width:1280px;height:560px;cursor:pointer}
+.bp{position:absolute;left:0;right:0;bottom:0;height:160px;background:var(--tea);color:#fff;display:grid;grid-template-columns:260px 1fr 300px;gap:16px;padding:14px 20px}
+.bp .clk{font-size:44px;line-height:1}
+.bp .sub{font-size:16px;opacity:.85;margin-top:6px}
+.tick{background:#0003;border-radius:14px;padding:10px 14px;font-size:16px;line-height:1.55;overflow:hidden}
+.bp .ctl{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
+.bp .ctl button{font-size:16px;padding:8px 14px}
+.bp .money{font-size:22px;width:100%}
+</style>
+<section id="biz" class="scr">
+  <canvas id="cv" width="1280" height="560"></canvas>
+  <div class="bp">
+    <div><div class="clk" id="bClock">10:00</div><div class="sub" id="bSub"></div><div class="sub">點路上的行人可以拉客！</div></div>
+    <div class="tick" id="bTick"></div>
+    <div class="ctl"><div class="money" id="bMoney"></div><button class="gh" id="bPause">暫停</button><button class="gh" id="bSpd">快轉 ×1</button><button class="pk" id="bEnd">提早打烊</button></div>
+  </div>
+</section>
+
+<style>
+#modal{position:absolute;inset:0;background:#3a241899;display:none;align-items:center;justify-content:center;z-index:50}
+#modal.on{display:flex}
+#modal .box{background:var(--milk);border-radius:24px;padding:26px 30px;width:620px;max-height:660px;overflow:auto;box-shadow:0 10px 0 #0003;font-size:18px;line-height:1.6}
+#modal h3{margin:0 0 10px;font-size:30px}
+#modal .mb{display:flex;gap:12px;justify-content:flex-end;margin-top:18px}
+.rt{width:100%;border-collapse:collapse;font-size:17px}.rt td{padding:4px 6px;border-bottom:2px dashed var(--line)}.rt td:last-child{text-align:right;white-space:nowrap}
+</style>
+<div id="modal"><div class="box" id="mBox"></div></div>
+</div>
+
+<script>
+window.G=(()=>{
+const ING=[];
+function mk(id,n,c,cost,liq,at,d,hid){ING.push(Object.assign({id,n,c,cost,liq,d,hid:!!hid,s:0,so:0,b:0,m:0,f:0,t:0,h:0,w:0,a:0,q:0},at))}
+mk('water','冰水','#cfe9ff',1,1,{},'水分是飲料的主體，適當調配水分多寡，是經營飲料店最重要的事情之一。');
+mk('blacktea','紅茶','#a0522d',8,1,{t:1,b:.3},'香醇的紅茶，是泡沫紅茶與奶茶的靈魂。');
+mk('greentea','綠茶','#b8c96b',8,1,{t:1,b:.2,h:.3},'清爽的綠茶，跟水果特別搭。');
+mk('oolong','烏龍茶','#c48a3a',10,1,{t:1,b:.4,h:.2},'焙火烏龍，茶香濃，有一點點苦。');
+mk('milk','鮮奶','#fff8ec',18,1,{m:1,h:.3},'新鮮牛奶，讓飲料滑順香濃。小心別跟酸的東西放一起。');
+mk('soy','豆漿','#f3e6c4',10,1,{m:.6,h:.6},'健康的豆漿，阿公阿嬤和媽媽們的最愛。');
+mk('coconut','椰奶','#fffdf5',16,1,{m:.8,s:.3},'南洋風味椰奶，香甜濃郁。');
+mk('yakult','養樂多','#ffe9d6',14,1,{s:.6,so:.4,m:.3},'酸酸甜甜的乳酸飲料，配綠茶是經典。');
+mk('orange','柳橙','#ffa62b',14,.6,{f:1,so:.5,s:.4},'酸甜的柳橙，維他命C滿滿。');
+mk('lemon','檸檬','#fff36b',10,.4,{f:.6,so:1},'很酸的檸檬，少量就很提味，記得加甜。');
+mk('watermelon','西瓜','#ff5a6e',10,.8,{f:1,s:.5},'多汁的西瓜，夏天消暑第一名。');
+mk('grape','葡萄','#8e3fa8',16,.6,{f:1,s:.6,so:.2},'紫葡萄，果香濃，跟紅酒是好朋友。');
+mk('peach','水蜜桃','#ffb3a0',20,.5,{f:1,s:.6},'香甜水蜜桃，逛街的小姐特別喜歡。');
+mk('mango','芒果','#ffc93c',22,.4,{f:1,s:.7},'濃郁芒果，香到不行。');
+mk('strawberry','草莓','#ff4d6d',22,.4,{f:1,s:.5,so:.3},'酸甜草莓，配牛奶很可愛。');
+mk('avocado','酪梨','#a8c256',24,.2,{f:.5,m:.6,h:.6},'綿密的酪梨，口感很特別。');
+mk('passion','百香果','#f5b700',14,.5,{f:1,so:.7,s:.3},'百香果，酸香又帶種子的口感。');
+mk('honey','蜂蜜','#f2b134',12,.3,{s:1,h:.4},'天然蜂蜜，比砂糖更有層次的甜。');
+mk('brownsugar','黑糖','#5a2e14',8,.3,{s:1},'古早味黑糖，香氣十足。');
+mk('pearl','珍珠','#2b1a12',8,0,{q:1,s:.2},'Q彈珍珠，台灣之光。');
+mk('sago','西米露','#efeadf',6,0,{q:.6},'小小顆的西米露，滑溜溜。');
+mk('taroball','芋圓','#b9a2d8',12,0,{q:1,s:.2},'手工芋圓，Q軟有嚼勁。');
+mk('nata','椰果','#f3f3dc',6,0,{q:.7,s:.2},'脆脆的椰果，小朋友很喜歡。');
+mk('grassjelly','仙草','#2a2522',8,0,{q:.6,b:.3,h:.4},'黑黑的仙草，退火又解渴。');
+mk('pudding','布丁','#ffd36b',14,0,{q:.6,m:.4,s:.5},'滑嫩雞蛋布丁，甜甜的。');
+mk('almond','杏仁','#efe2c8',12,.3,{m:.4,h:.4,s:.2},'杏仁，香氣獨特，有人超愛有人超怕。');
+mk('mint','薄荷草','#6ccf8f',8,0,{h:.5,w:.15},'薄荷草，涼涼的，放太多像在喝牙膏。');
+mk('orchid','蘭花','#d58ee6',26,0,{h:.4,w:.3},'珍貴的蘭花，據說是某種傳說飲料的材料……');
+mk('asparagus','蘆筍','#9cc96b',10,.4,{h:.6,w:.35},'蘆筍，健康是健康啦……');
+mk('bittermelon','苦瓜','#7fae4b',8,.3,{b:1,h:.6,w:.6},'苦瓜，苦到懷疑人生。');
+mk('chili','辣椒','#e63946',6,0,{w:.9},'辣椒！你確定要放進飲料裡？');
+mk('garlic','大蒜','#f5f0dc',4,0,{w:1},'大蒜，喝完方圓十公尺沒人敢靠近。');
+mk('vinegar','醋','#d9c27a',4,.8,{so:1,w:.6},'醋，健康醋飲？還是酸到皺眉？');
+mk('brandy','白蘭地','#c97b2b',40,1,{a:1},'白蘭地，大人的味道。能調出各式特調酒。',1);
+mk('wine','紅酒','#7b1e3a',36,1,{a:.8,f:.3},'紅酒，配水果能變出浪漫果酒。',1);
+mk('beer','啤酒','#f2c14e',20,1,{a:.6,b:.3},'啤酒，工人朋友下班最想來一杯。',1);
+const IG={};ING.forEach(i=>IG[i.id]=i);
+
+const REC=[
+['正宗泡沫紅茶',['lemon','honey','blacktea','water'],22],['杏仁西米露',['almond','sago','water'],22],
+['神仙露',['honey','orchid','asparagus','water'],32],['螺絲起子特調酒',['orange','brandy','water'],26],
+['薄荷茱莉普特調酒',['brandy','mint','water'],26],['橙調紅酒',['orange','honey','wine','water'],26],
+['醴酪汁',['honey','grape','wine','water'],26],['金牛座果酒',['watermelon','wine','water'],24],
+['寶瓶座果酒',['avocado','brandy','water'],24],['熱彼力白蘭地酒',['lemon','peach','brandy','water'],26],
+['珍珠奶茶',['pearl','blacktea','milk'],24],['黑糖珍珠鮮奶',['brownsugar','pearl','milk'],26],
+['布丁奶茶',['pudding','blacktea','milk'],22],['百香綠茶',['passion','greentea'],20],
+['養樂多綠茶',['yakult','greentea'],20],['楊枝甘露',['mango','sago','coconut'],26],
+['仙草芋圓鮮奶',['grassjelly','taroball','milk'],24],['草莓鮮奶',['strawberry','milk'],20],
+['檸檬啤酒',['lemon','beer'],20],['蜂蜜檸檬',['honey','lemon','water'],18],
+['西瓜汁',['watermelon','water'],16],['烏龍鮮奶茶',['oolong','milk'],20],['豆漿紅茶',['soy','blacktea'],18]
+].map(([n,ids,b])=>({n,ids,b}));
+const BAD=[['milk','lemon'],['milk','vinegar'],['soy','lemon'],['soy','vinegar'],['beer','milk'],['wine','milk'],['brandy','pearl'],['beer','pearl'],['wine','pearl'],['garlic','mint'],['yakult','vinegar']];
+const SUGAR=['無糖','微糖','半糖','少糖','全糖'];
+
+function same(a,b){return a.length===b.length&&a.every(x=>b.includes(x))}
+function analyze(r){
+  const tot=r.items.reduce((s,i)=>s+i.v,0)||1, ids=r.items.map(i=>i.id);
+  const pr={s:0,so:0,b:0,m:0,f:0,t:0,h:0,w:0,a:0,q:0,liq:0};let cost=0,col=[0,0,0],cw=0;
+  r.items.forEach(i=>{const g=IG[i.id],p=i.v/tot;for(const k in pr)pr[k]+=p*(k==='liq'?g.liq:g[k]);cost+=g.cost*p;
+    if(g.liq>0||g.q===0){const h=g.c.match(/\w\w/g).map(x=>parseInt(x,16));const ww=p*(i.id==='water'?.35:1);col=col.map((c,j)=>c+h[j]*ww);cw+=ww}});
+  const match=REC.find(x=>same(x.ids,ids)||same([...x.ids,'water'],ids));
+  const sweet=r.sugar*.25+pr.s*.9;const pw=(r.items.find(i=>i.id==='water')?.v||0)/tot;
+  let q=55;const iss=[];
+  if(match)q+=match.b;
+  const any=f=>ids.some(id=>f(IG[id]));
+  const tea=any(g=>g.t>=.8),milk=any(g=>g.m>=.6),top=any(g=>g.q>=.6),nf=ids.filter(id=>IG[id].f>=.6).length;
+  let syn=0;if(tea&&milk)syn+=8;if(tea&&nf)syn+=6;if(top&&(milk||tea))syn+=6;if(nf>=2)syn+=4;if(nf&&milk)syn+=6;if(ids.includes('honey')&&(tea||ids.includes('lemon')))syn+=4;
+  if(!match)q+=Math.min(16,syn);
+  if(pr.liq<.45){q-=(.45-pr.liq)*140;iss.push('thick')}
+  if(pw>.72){q-=(pw-.72)*150;iss.push('thin')}
+  if(ids.length===1&&ids[0]==='water'){q=8;iss.push('thin')}
+  const weird=match?0:pr.w;if(weird>.03){q-=weird*170;if(weird>.12)iss.push('weird')}
+  BAD.forEach(([a,b])=>{if(ids.includes(a)&&ids.includes(b)){q-=18;iss.push('clash')}});
+  if(pr.so>.4&&sweet<.5){q-=15;iss.push('sour')}
+  if(pr.b>.35){q-=(pr.b-.35)*90;iss.push('bitter')}
+  if(sweet>1.4){q-=(sweet-1.4)*35;iss.push('sweet')}
+  if(pr.a>.5){q-=(pr.a-.5)*50;iss.push('strong')}
+  const nonw=ids.filter(x=>x!=='water').length;if(nonw>4){q-=(nonw-4)*6;iss.push('messy')}
+  q=Math.max(0,Math.min(100,Math.round(q)));
+  cost=Math.round(cost+r.sugar*.8+2);
+  const color=cw?'#'+col.map(c=>Math.round(c/cw).toString(16).padStart(2,'0')).join(''):'#cfe9ff';
+  const tops=r.items.filter(i=>IG[i.id].q>=.6).map(i=>IG[i.id].c);
+  let auto;if(match)auto=match.n;else{const s=[...r.items].filter(i=>i.id!=='water').sort((a,b)=>b.v-a.v).slice(0,3).map(i=>IG[i.id].n);
+    auto=s.join('')||'冰開水';if(pr.a>.1)auto+='特調';else if(!any(g=>g.liq>=.8&&g.id!=='water')&&s.length)auto+='飲'}
+  const grade=q>=85?'神飲料':q>=70?'好喝':q>=55?'還可以':q>=35?'怪怪的':'穿腸毒汁';
+  return {q,pr,sweet,iss,cost,color,tops,auto,match,grade,pw}
+}
+const HOT=['神','爆','狂','黃金','極','霸','仙','王','冰','鮮','戀','夢','特調','招牌','超','皇家','星','幸福','初','醉'];
+function nameBonus(n){let b=0;HOT.forEach(h=>{if(n.includes(h))b+=4});b=Math.min(b,14);if(n.length<2||n.length>9)b-=6;return b}
+
+const TYPES={
+office:{n:'上班族',sw:.5,L:{t:.6,f:.3,a:.2},bud:75,shirt:'#4a6fa5',hair:'#2b2b2b',acc:'tie'},
+shopper:{n:'逛街小姐',sw:.9,L:{f:.6,m:.4,q:.3},bud:70,shirt:'#ff8fb1',hair:'#6b3b2a',acc:'bag'},
+mom:{n:'媽媽',sw:.6,L:{h:.7,m:.4,f:.3},bud:60,shirt:'#7cc6a4',hair:'#3b2a20',acc:'apron'},
+grandpa:{n:'阿公',sw:.4,L:{h:.6,t:.5,a:.2},bud:50,shirt:'#b08d6b',hair:'#e8e8e8',acc:'cane'},
+kid:{n:'小學生',sw:1.3,L:{q:.7,m:.5,f:.4},bud:45,shirt:'#ffcf3f',hair:'#2b2b2b',acc:'pack',kid:1},
+student:{n:'高中生',sw:1.2,L:{q:.8,m:.6,t:.3},bud:55,shirt:'#ffffff',hair:'#1f1f1f',acc:'pack',kid:1},
+worker:{n:'工人',sw:1.0,L:{t:.5,a:.5,f:.2},bud:55,shirt:'#e07b39',hair:'#2b2b2b',acc:'helmet'}};
+const DIST={
+biz:{n:'商業區',w:{office:4,shopper:4,student:1,grandpa:1},tr:1.3,rent:1500,d:'上班族和逛街人潮多，客人捨得花錢，喜歡茶和水果。房租最貴。'},
+home:{n:'住宅區',w:{mom:4,grandpa:3,kid:2,office:1},tr:.9,rent:700,d:'媽媽和阿公阿嬤多，重視健康和實惠。房租便宜。'},
+ind:{n:'工業區',w:{worker:6,office:2,grandpa:1},tr:1.0,rent:600,d:'工人朋友多，喜歡大甜大冰、茶，下班也想來點酒。'},
+sch:{n:'學區',w:{student:5,kid:4,mom:2},tr:1.2,rent:1100,d:'學生最多，愛珍珠配料、愛甜。千萬別賣酒給學生！'}};
+function pickType(d){const w=DIST[d].w;let t=Math.random()*Object.values(w).reduce((a,b)=>a+b,0);for(const k in w){t-=w[k];if(t<=0)return k}return Object.keys(w)[0]}
+
+function evaluate(tk,rec,a,rep,lvb){
+  const T=TYPES[tk];let ls=0,lw=0;for(const k in T.L){ls+=T.L[k]*Math.min(1,a.pr[k]*1.6);lw+=T.L[k]}
+  const like=ls/lw,sd=a.sweet-T.sw;let sc=a.q*.7+like*35-Math.abs(sd)*35+nameBonus(rec.name)+(lvb||0)+((rep||20)-20)*.08;
+  const over=rec.price-T.bud;sc+=over>0?-over*1.1:Math.min(6,-over*.15);
+  let why;
+  if(T.kid&&a.pr.a>.03){sc-=100;why='kidAlc'}
+  else if(a.q<35&&(a.iss.includes('weird')||a.iss.includes('clash')||a.q<20))why='poison';
+  else if(over>10)why='pricey';
+  else if(sd>.5)why='tooSweet';else if(sd<-.5)why='notSweet';
+  else if(a.iss.includes('thick'))why='thick';else if(a.iss.includes('thin'))why='thin';
+  else why=sc>=78?'great':sc>=58?'good':sc>=40?'meh':'bad';
+  return {sc,why}
+}
+const SAY={poison:['這…這是毒藥吧！','我的肚子在喊救命','喝一口就看到天堂了…','這杯是穿腸毒汁啊！'],
+kidAlc:['我還未成年啦！','媽媽說小孩不能喝酒','警察伯伯，這裡賣酒給學生！'],pricey:['太貴了吧！','這價錢我買不下手'],
+tooSweet:['甜到牙齒痛','糖是不用錢嗎'],notSweet:['不夠甜耶','味道淡淡的'],thick:['水太少，像在喝粥','好濃…吸不上來'],
+thin:['淡得跟白開水一樣','這是加了水的水嗎'],great:['神飲料！要跟朋友說','好喝到飛起來！','明天還要再來！'],
+good:['飲料口味還算搭配','不錯喝','嗯～可以'],meh:['普普通通','還好而已'],bad:['不太合我口味','下次不來了']};
+const say=w=>{const a=SAY[w];return a[Math.floor(Math.random()*a.length)]};
+return {ING,IG,REC,SUGAR,analyze,nameBonus,TYPES,DIST,pickType,evaluate,say}
+})();
+</script>
+
+<script>
+{
+const {ING,IG,SUGAR,analyze,nameBonus,TYPES,DIST,pickType,evaluate,say}=G;
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stage=$('#stage');let K=1;
+function fit(){K=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`translate(-50%,-50%) scale(${K})`}
+addEventListener('resize',fit);fit();
+const KEY='shakeRhapsody_v1';let S=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+const fmt=n=>(n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString();
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id))}
+function modal(html,btns){$('#mBox').innerHTML=html+'<div class="mb">'+btns.map((b,i)=>`<button class="${b.c||''}" data-i="${i}">${b.t}</button>`).join('')+'</div>';
+  $('#modal').classList.add('on');$('#mBox').querySelectorAll('.mb button').forEach(el=>el.onclick=()=>{$('#modal').classList.remove('on');const f=btns[el.dataset.i].f;f&&f()})}
+
+function cupSVG(a,w,h,id){const col=a?a.color:'#e8f4ff',tops=a?a.tops:[];let dots='';
+  tops.forEach((c,ti)=>{for(let i=0;i<9;i++)dots+=`<circle cx="${34+((i*23+ti*11)%52)}" cy="${150-((i*7+ti*13)%22)}" r="5.5" fill="${c}" stroke="#0002"/>`});
+  return `<svg ${id?`id="${id}"`:''} width="${w}" height="${h}" viewBox="0 0 120 180"><path d="M60 4 L66 4 L74 46" stroke="#ff6f9c" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <ellipse cx="60" cy="40" rx="46" ry="12" fill="#ffffffcc" stroke="#e6c9a6" stroke-width="3"/>
+  <path d="M16 44 L28 168 Q60 178 92 168 L104 44 Z" fill="#ffffff88" stroke="#e6c9a6" stroke-width="3"/>
+  <path d="M20 66 L28 166 Q60 176 92 166 L100 66 Z" fill="${col}"/>${dots}
+  <path d="M26 72 L30 150" stroke="#fff9" stroke-width="5" stroke-linecap="round"/>
+  <rect x="22" y="96" width="76" height="26" rx="8" fill="#ff6f9c"/><text x="60" y="114" text-anchor="middle" font-size="13" fill="#fff" font-family="Huninn">搖搖</text></svg>`}
+$('#titleCup').innerHTML=cupSVG({color:'#c98b5a',tops:['#2b1a12']},150,220);
+
+/* ---------- setup ---------- */
+function distSVG(k){const g={biz:'#9fc4ff',home:'#bfe7b0',ind:'#d6c7b0',sch:'#ffe3a3'}[k];let s=`<svg viewBox="0 0 200 90" preserveAspectRatio="none"><rect width="200" height="90" fill="${g}"/>`;
+  if(k==='biz')[[10,20,30],[50,8,34],[94,28,26],[130,14,32],[170,30,26]].forEach(([x,y,w])=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${90-y}" fill="#6b84b8"/>`);
+  if(k==='home')[20,80,140].forEach(x=>s+=`<rect x="${x}" y="45" width="44" height="45" fill="#fff4dc"/><path d="M${x-6} 47 L${x+22} 22 L${x+50} 47Z" fill="#e0675a"/>`);
+  if(k==='ind')s+=`<rect x="20" y="40" width="110" height="50" fill="#8a7a66"/><rect x="40" y="12" width="14" height="30" fill="#6e6152"/><rect x="80" y="20" width="14" height="22" fill="#6e6152"/><circle cx="60" cy="8" r="7" fill="#fff9"/><rect x="140" y="50" width="50" height="40" fill="#a08d74"/>`;
+  if(k==='sch')s+=`<rect x="30" y="34" width="140" height="56" fill="#f0e6d2"/><rect x="88" y="18" width="24" height="20" fill="#e0675a"/><line x1="170" y1="8" x2="170" y2="40" stroke="#555" stroke-width="2"/><rect x="170" y="8" width="18" height="11" fill="#ff6f9c"/>`;
+  return s+'</svg>'}
+let pickD='biz';
+function renderSetup(){$('#dcards').innerHTML=Object.entries(DIST).map(([k,d])=>`<button class="dc ${k===pickD?'sel':''}" data-k="${k}">${distSVG(k)}<b>${d.n}</b>每日房租 ${fmt(d.rent)}<small>${d.d}</small></button>`).join('');
+  $('#dcards').querySelectorAll('.dc').forEach(b=>b.onclick=()=>{pickD=b.dataset.k;renderSetup()})}
+$('#bNew').onclick=()=>{const go=()=>{renderSetup();show('setup');$('#shopName').focus()};if(load())modal('<h3>開新店？</h3>舊的存檔會被覆蓋喔。',[{t:'取消',c:'gh'},{t:'開新店',c:'pk',f:go}]);else go()};
+$('#bCont').onclick=()=>{const d=load();if(!d){modal('<h3>還沒有存檔</h3>先開一家新店吧！',[{t:'好',c:'pk'}]);return}S=d;enterHub()};
+$('#bOpen').onclick=()=>{const nm=$('#shopName').value.trim()||'無名搖搖屋';
+  S={shop:nm,district:pickD,money:50000,day:1,rep:20,recipes:[],menu:[],staff:[{name:'店長（你）',lv:1,exp:0,wage:0,look:0}],items:{},flyer:0,nid:1};
+  if(nm==='手搖狂想曲'){S.money+=100000;modal('<h3>隱藏彩蛋！</h3>店名跟遊戲同名，總部送你開店贊助金 <b>$100,000</b>！',[{t:'太棒了',c:'pk',f:enterHub}]);save();return}
+  save();enterHub()};
+
+/* ---------- hub ---------- */
+const NAV=[['lab','研發室'],['survey','市場調查'],['menu','菜單與價格'],['staff','員工'],['shop','道具店'],['move','搬店']];
+let tab='lab';
+function topbar(){$('#tName').textContent=S.shop;$('#tDay').textContent='第 '+S.day+' 天';$('#tDist').textContent=DIST[S.district].n;
+  $('#tRep').textContent='人氣 '+Math.round(S.rep);$('#tMoney').textContent=fmt(S.money)}
+function enterHub(){show('hub');topbar();
+  $('#nav').innerHTML=NAV.map(([k,n])=>`<button data-k="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')+'<button class="open" id="bStart">開始營業</button>';
+  $('#nav').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{tab=b.dataset.k;enterHub()});
+  $('#bStart').onclick=startDay;
+  ({lab:renderLab,survey:renderSurvey,menu:renderMenu,staff:renderStaff,shop:renderShop,move:renderMove})[tab]()}
+
+/* ---------- lab ---------- */
+let L={items:[],sugar:2,info:'點選材料可以看到說明，最多選 5 種。',res:null};
+function labRec(){return {items:L.items.map(i=>({...i})),sugar:L.sugar}}
+function renderLab(){
+  const avail=ING.filter(g=>!g.hid||S.items.cabinet);
+  $('#main').innerHTML=`<style>
+  .lab{display:grid;grid-template-columns:470px 300px 1fr;gap:18px;height:100%}
+  .ig{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+  .it{background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--line);padding:6px 2px;font-size:14px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .it i{width:24px;height:24px;border-radius:50%;border:2px solid #0002;display:block}
+  .it.sel{background:#ffe1ec;box-shadow:0 3px 0 var(--pink)}
+  .it.lock{opacity:.4}
+  .info{margin-top:12px;min-height:74px;font-size:16px;line-height:1.5}
+  .sl{margin-bottom:12px}.sl label{display:flex;justify-content:space-between;font-size:17px}
+  .sl input{width:100%;accent-color:var(--tea);height:24px}
+  .sg{display:flex;gap:4px;flex-wrap:wrap}.sg button{font-size:14px;padding:6px 9px;background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--line)}.sg button.on{background:var(--pink);color:#fff;box-shadow:0 3px 0 #b8466c}
+  .cupw{display:flex;justify-content:center}
+  #lcup.shk{animation:shk .12s linear 10}@keyframes shk{0%{transform:rotate(-12deg)}50%{transform:rotate(12deg) translateY(-6px)}100%{transform:rotate(-12deg)}}
+  .res{margin-top:6px;font-size:16px}.res .gd{font-size:30px;color:var(--pink)}
+  </style>
+  <div class="lab"><div><h3>研發室</h3><div class="ig" id="ig">${avail.map(g=>`<button class="it ${L.items.find(i=>i.id===g.id)?'sel':''}" data-id="${g.id}"><i style="background:${g.c}"></i>${g.n}</button>`).join('')}${S.items.cabinet?'':'<button class="it lock" id="lk"><i style="background:#ccc"></i>？？？</button>'}</div>
+  <div class="card info" id="info">${esc(L.info)}</div></div>
+  <div><h3>比例</h3>${L.items.length?'':'<p class="tip">先從左邊選材料</p>'}<div id="sls">${L.items.map((it,k)=>`<div class="sl"><label><span>${IG[it.id].n}</span><b id="pc${k}"></b></label><input type="range" min="1" max="100" value="${it.v}" data-k="${k}"></div>`).join('')}</div>
+  <h3 style="font-size:20px;margin-top:8px">甜度</h3><div class="sg">${SUGAR.map((s,i)=>`<button data-s="${i}" class="${i===L.sugar?'on':''}">${s}</button>`).join('')}</div></div>
+  <div><div class="cupw" id="cupw">${cupSVG(L.items.length?analyze(labRec()):null,150,220,'lcup')}</div>
+  <div style="text-align:center;margin-top:8px"><button class="pk" id="bShake" ${L.items.length?'':'disabled'} style="font-size:24px;padding:12px 40px">搖搖搖！</button></div><div class="res" id="res"></div></div></div>`;
+  const pcs=()=>{const t=L.items.reduce((s,i)=>s+i.v,0);L.items.forEach((it,k)=>$('#pc'+k).textContent=Math.round(it.v/t*100)+'%')};pcs();
+  $('#ig').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const id=b.dataset.id,g=IG[id];L.info=g.n+'：'+g.d;L.res=null;
+    const ix=L.items.findIndex(i=>i.id===id);if(ix>=0)L.items.splice(ix,1);else if(L.items.length<5)L.items.push({id,v:id==='water'?50:25});else L.info='最多只能選 5 種材料喔！';renderLab()});
+  const lk=$('#lk');if(lk)lk.onclick=()=>{L.info='？？？：上鎖的神秘材料。聽說道具店的某樣東西可以打開它……';renderLab()};
+  $('#sls').querySelectorAll('input').forEach(r=>r.oninput=()=>{L.items[r.dataset.k].v=+r.value;L.res=null;pcs();$('#cupw').innerHTML=cupSVG(analyze(labRec()),150,220,'lcup');$('#res').innerHTML=''});
+  document.querySelectorAll('.sg button').forEach(b=>b.onclick=()=>{L.sugar=+b.dataset.s;L.res=null;renderLab()});
+  $('#bShake').onclick=()=>{const c=$('#lcup');c.classList.remove('shk');void c.getBoundingClientRect();c.classList.add('shk');$('#bShake').disabled=true;setTimeout(()=>{L.res=analyze(labRec());$('#bShake').disabled=false;showRes()},1250)};
+  if(L.res)showRes()}
+const TASTE={thick:'水太少了，濃到吸不上來。',thin:'水太多，淡淡的沒味道。',weird:'有一股說不出的怪味……',clash:'材料打架了！喝起來結塊又奇怪。',sour:'好酸！眼睛都瞇起來了。',bitter:'苦苦的……',sweet:'太甜了，牙齒在抗議。',strong:'酒味太重，會醉的。',messy:'材料太多，味道很雜。'};
+function showRes(){const a=L.res;const tx=a.match?'這不就是傳說中的「'+a.match.n+'」嗎！':a.iss.length?a.iss.map(i=>TASTE[i]).join(''):a.q>=70?'味道很協調，客人應該會喜歡！':'喝起來還行，但沒什麼特色。';
+  const face={'神飲料':'哇！好喝到飛起來！','好喝':'嗯～好喝！','還可以':'還可以啦。','怪怪的':'呃……怪怪的。','穿腸毒汁':'噗——！店長當場吐出來！'}[a.grade];
+  $('#res').innerHTML=`<div class="card"><span class="gd">${a.grade}</span>　品質 ${a.q}<div>${face}${esc(tx)}</div><div style="color:var(--tea2)">成本每杯約 ${fmt(a.cost)}・${SUGAR[L.sugar]}</div>
+  <div style="margin-top:8px;display:flex;gap:8px"><input type="text" id="rName" maxlength="10" value="${esc(a.auto)}"><button class="mt" id="bSave" style="flex:none;white-space:nowrap">儲存</button></div><div class="tip" style="margin:6px 0 0">取個有爆發力的名字，可以增加銷量！</div></div>`;
+  const nb=()=>{};$('#bSave').onclick=()=>{const n=$('#rName').value.trim()||a.auto;if(S.recipes.length>=8){modal('<h3>配方本滿了</h3>最多存 8 個配方，先去「菜單與價格」刪掉一些吧。',[{t:'好',c:'pk'}]);return}
+    const price=Math.max(20,Math.ceil((a.cost*1.6+20)/5)*5);S.recipes.push({id:S.nid++,name:n,items:labRec().items,sugar:L.sugar,price});save();
+    modal(`<h3>配方已儲存</h3>「${esc(n)}」已經放進配方本。${nameBonus(n)>0?'<br>好名字！客人會更想點。':''}<br>建議先做市場調查，再到菜單上架。`,[{t:'繼續研發',c:'gh'},{t:'去市場調查',c:'pk',f:()=>{tab='survey';enterHub()}}])}}
+
+/* ---------- survey ---------- */
+let svSel=null,svRes=null;
+function stars(x){const n=Math.max(1,Math.min(5,Math.round((x-20)/14)));return '★'.repeat(n)+'☆'.repeat(5-n)}
+function renderSurvey(){
+  if(!S.recipes.length){$('#main').innerHTML='<h3>市場調查</h3><p class="tip">配方本是空的，先去研發室調一杯吧！</p>';return}
+  if(!S.recipes.find(r=>r.id===svSel))svSel=S.recipes[0].id;
+  $('#main').innerHTML=`<style>.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.chips button{font-size:16px;background:#fff;color:var(--ink);box-shadow:0 3px 0 var(--line)}.chips button.on{background:var(--tea);color:#fff}
+  .sv{display:grid;grid-template-columns:1fr 330px;gap:18px}.cm{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cm div{background:#fff;border-radius:14px;padding:8px 12px;border:2px solid var(--line);font-size:15px}.cm b{display:block;font-size:13px;color:var(--tea2)}
+  .dr{display:flex;justify-content:space-between;font-size:18px;padding:6px 0;border-bottom:2px dashed var(--line)}.dr span:last-child{color:var(--pink);white-space:nowrap}</style>
+  <h3>市場調查</h3><p class="tip">花 $1,500 請 12 位${DIST[S.district].n}的路人試喝，順便打聽其他地段的評價。</p>
+  <div class="chips">${S.recipes.map(r=>`<button data-id="${r.id}" class="${r.id===svSel?'on':''}">${esc(r.name)}</button>`).join('')}</div>
+  <button class="pk" id="bSv">開始調查（$1,500）</button><div id="svOut" style="margin-top:16px"></div>`;
+  $('.chips').querySelectorAll('button').forEach(b=>b.onclick=()=>{svSel=+b.dataset.id;svRes=null;renderSurvey()});
+  $('#bSv').onclick=()=>{if(S.money<1500){modal('<h3>錢不夠</h3>調查要 $1,500。',[{t:'好'}]);return}S.money-=1500;save();topbar();
+    const r=S.recipes.find(x=>x.id===svSel),a=analyze(r);const ppl=[];let tot=0;
+    for(let i=0;i<12;i++){const tk=pickType(S.district),e=evaluate(tk,r,a,S.rep,0);tot+=e.sc;ppl.push({tk,txt:say(e.why)})}
+    const ds=Object.keys(DIST).map(k=>{let t=0;for(let i=0;i<30;i++)t+=evaluate(pickType(k),r,a,S.rep,0).sc;return [k,t/30]});
+    svRes={id:svSel,ppl,avg:tot/12,ds};drawSv()};
+  if(svRes&&svRes.id===svSel)drawSv()}
+function drawSv(){const v=svRes;const best=v.ds.reduce((a,b)=>b[1]>a[1]?b:a);
+  $('#svOut').innerHTML=`<div class="sv"><div class="cm">${v.ppl.map(p=>`<div><b>${TYPES[p.tk].n}</b>${esc(p.txt)}</div>`).join('')}</div>
+  <div class="card"><div style="font-size:20px;margin-bottom:6px">各地段評價</div>${v.ds.map(([k,x])=>`<div class="dr"><span>${DIST[k].n}${k===S.district?'（本店）':''}</span><span>${stars(x)}</span></div>`).join('')}
+  <p style="font-size:16px;margin:10px 0 0">${v.avg>=58?'市場反應熱烈，可以上架了！':v.avg>=42?'反應普通，參考客人的意見改一改吧。':'反應很差，建議回研發室重新調配。'}${best[0]!==S.district?'<br>這杯在'+DIST[best[0]].n+'最受歡迎。':''}</p></div></div>`}
+
+/* ---------- menu ---------- */
+function renderMenu(){
+  $('#main').innerHTML=`<style>.mg{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.mc{display:grid;grid-template-columns:70px 1fr;gap:12px;align-items:center}.mc .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}.mc .r button{font-size:15px;padding:6px 12px}.mc.on{border-color:var(--pink);background:#fff4f8}.pr{font-size:22px;min-width:64px;text-align:center}</style>
+  <h3>菜單與價格</h3><p class="tip">最多上架 4 款飲料。價格太高客人會嫌貴，太低又賺不到錢。</p>
+  ${S.recipes.length?'':'<p>配方本是空的，先去研發室吧！</p>'}
+  <div class="mg">${S.recipes.map(r=>{const a=analyze(r),on=S.menu.includes(r.id);return `<div class="card mc ${on?'on':''}">${cupSVG(a,64,96)}<div><b style="font-size:20px">${esc(r.name)}</b>　<span style="color:var(--pink)">${a.grade}</span><div style="font-size:14px;color:var(--tea2)">${r.items.map(i=>IG[i.id].n).join('＋')}・${SUGAR[r.sugar]}・成本 ${fmt(a.cost)}</div>
+  <div class="r"><button class="gh" data-p="-5" data-id="${r.id}">－</button><span class="pr">${fmt(r.price)}</span><button class="gh" data-p="5" data-id="${r.id}">＋</button>
+  <button class="${on?'gh':'mt'}" data-t="${r.id}">${on?'下架':'上架'}</button><button class="gh" data-d="${r.id}">刪除</button></div></div></div>`}).join('')}</div>`;
+  const m=$('#main');
+  m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const r=S.recipes.find(x=>x.id==b.dataset.id);r.price=Math.max(10,Math.min(200,r.price+ +b.dataset.p));save();renderMenu()});
+  m.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const id=+b.dataset.t;if(S.menu.includes(id))S.menu=S.menu.filter(x=>x!==id);else if(S.menu.length<4)S.menu.push(id);else{modal('<h3>菜單滿了</h3>最多上架 4 款，先下架一款吧。',[{t:'好'}]);return}save();renderMenu()});
+  m.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const id=+b.dataset.d,r=S.recipes.find(x=>x.id===id);modal(`<h3>刪除配方？</h3>「${esc(r.name)}」會從配方本消失。`,[{t:'取消',c:'gh'},{t:'刪除',c:'pk',f:()=>{S.recipes=S.recipes.filter(x=>x.id!==id);S.menu=S.menu.filter(x=>x!==id);save();renderMenu()}}])})}
+
+/* ---------- staff ---------- */
+const NEED=[0,20,50,100,180];
+const CANDS=[{name:'阿明',lv:1,wage:600,look:1},{name:'小美',lv:2,wage:1000,look:2},{name:'阿土伯',lv:3,wage:1400,look:3},{name:'阿珠姐',lv:4,wage:1900,look:4}];
+function renderStaff(){
+  const hired=S.staff.map(s=>s.name);
+  $('#main').innerHTML=`<style>.sg2{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.bar{height:12px;background:#f1e2cf;border-radius:8px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--mint)}</style>
+  <h3>員工</h3><p class="tip">員工越做越熟練：等級越高，搖得越快、飲料越穩定。櫃台最多 4 人。</p>
+  <div class="sg2">${S.staff.map((s,i)=>{const nx=NEED[s.lv]||null;return `<div class="card"><b style="font-size:20px">${esc(s.name)}</b><div>等級 ${s.lv}　日薪 ${fmt(s.wage)}</div><div class="bar"><i style="width:${nx?Math.min(100,s.exp/nx*100):100}%"></i></div><div style="font-size:14px;color:var(--tea2)">${nx?'經驗 '+s.exp+' / '+nx:'已經是大師了'}</div>${i?`<button class="gh" data-f="${i}" style="margin-top:8px;font-size:15px">請他離開</button>`:''}</div>`}).join('')}</div>
+  <h3 style="margin-top:22px">應徵者</h3><div class="sg2">${CANDS.filter(c=>!hired.includes(c.name)).map(c=>`<div class="card"><b style="font-size:20px">${c.name}</b><div>等級 ${c.lv}　日薪 ${fmt(c.wage)}</div><button class="mt" data-h="${c.name}" style="margin-top:8px;font-size:16px">雇用</button></div>`).join('')}</div>`;
+  $('#main').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{if(S.staff.length>=4){modal('<h3>櫃台站不下了</h3>最多 4 個人。',[{t:'好'}]);return}const c=CANDS.find(x=>x.name===b.dataset.h);S.staff.push({...c,exp:0});save();renderStaff()});
+  $('#main').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.staff.splice(+b.dataset.f,1);save();renderStaff()})}
+
+/* ---------- shop ---------- */
+const ITEMS=[['shaker','高速搖杯機',20000,'所有員工搖杯速度 +30%'],['sign','閃亮招牌燈',15000,'路過的人變多 +25%'],['manual','員工訓練手冊',8000,'員工經驗值加倍'],
+['fridge','超大冰箱',12000,'材料成本 -15%'],['cabinet','大人的酒櫃',30000,'解鎖神秘材料：白蘭地、紅酒、啤酒'],['flyer','宣傳單（3天）',3000,'接下來 3 天人潮 +40%，可以重複買']];
+function renderShop(){
+  $('#main').innerHTML=`<style>.ig2{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.ig2 .card b{font-size:21px}.ig2 .card p{margin:6px 0 10px;font-size:16px}</style><h3>道具店</h3><p class="tip">買些好用的道具，讓生意更上一層樓。</p>
+  <div class="ig2">${ITEMS.map(([k,n,p,d])=>{const own=k!=='flyer'&&S.items[k];return `<div class="card"><b>${n}</b><p>${d}${k==='flyer'&&S.flyer?'（剩 '+S.flyer+' 天）':''}</p><button class="${own?'gh':'mt'}" data-b="${k}" ${own?'disabled':''}>${own?'已擁有':fmt(p)}</button></div>`}).join('')}</div>`;
+  $('#main').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const it=ITEMS.find(x=>x[0]===b.dataset.b);if(S.money<it[2]){modal('<h3>錢不夠</h3>再努力賺一點吧！',[{t:'好'}]);return}
+    S.money-=it[2];if(it[0]==='flyer')S.flyer+=3;else S.items[it[0]]=1;save();topbar();renderShop();
+    if(it[0]==='cabinet')modal('<h3>酒櫃打開了！</h3>研發室多了白蘭地、紅酒、啤酒。<br>聽說能調出好幾種經典特調酒……但記得，學區的學生可不能喝！',[{t:'好',c:'pk'}])})}
+
+/* ---------- move ---------- */
+function renderMove(){
+  $('#main').innerHTML=`<h3>搬店</h3><p class="tip">搬到別的地段要 $10,000 搬家費，人氣會掉一半。</p><div class="dcards">${Object.entries(DIST).map(([k,d])=>`<button class="dc ${k===S.district?'sel':''}" data-k="${k}">${distSVG(k)}<b>${d.n}${k===S.district?'（目前）':''}</b>每日房租 ${fmt(d.rent)}<small>${d.d}</small></button>`).join('')}</div>`;
+  $('#main').querySelectorAll('.dc').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k===S.district)return;
+    modal(`<h3>搬到${DIST[k].n}？</h3>搬家費 $10,000，人氣減半。`,[{t:'取消',c:'gh'},{t:'搬！',c:'pk',f:()=>{if(S.money<10000){modal('<h3>錢不夠</h3>',[{t:'好'}]);return}S.money-=10000;S.district=k;S.rep=Math.max(5,S.rep/2);save();enterHub()}}])})}
+
+/* ---------- business day ---------- */
+const cv=$('#cv'),cx=cv.getContext('2d');const DX=760,DAY=90;let B=null,raf=0,last=0;
+function startDay(){if(!S.menu.length){modal('<h3>菜單是空的</h3>先到「菜單與價格」上架至少一款飲料！',[{t:'好',c:'pk',f:()=>{tab='menu';enterHub()}}]);return}
+  B={t:0,acc:0,ppl:[],q:[],rev:0,cost:0,cnt:0,sold:{},say:[],repd:0,spd:1,pause:false,end:false,lost:0,walk:0,
+    st:S.staff.map(s=>({s,cur:null,left:0})),menu:S.menu.map(id=>S.recipes.find(r=>r.id===id)).filter(Boolean)};
+  B.an=B.menu.map(r=>analyze(r));show('biz');$('#bPause').textContent='暫停';$('#bSpd').textContent='快轉 ×1';tick('開門營業囉！');last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function tick(t){B.say.unshift(t);B.say=B.say.slice(0,4);$('#bTick').innerHTML=B.say.map(esc).join('<br>')}
+$('#bPause').onclick=()=>{B.pause=!B.pause;$('#bPause').textContent=B.pause?'繼續':'暫停'};
+$('#bSpd').onclick=()=>{B.spd=B.spd===1?2:B.spd===2?4:1;$('#bSpd').textContent='快轉 ×'+B.spd};
+$('#bEnd').onclick=()=>{B.t=Math.max(B.t,1)};
+cv.addEventListener('pointerdown',e=>{if(!B)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*1280,y=(e.clientY-r.top)/r.height*560;
+  let hit=null,bd=1e9;B.ppl.forEach(p=>{if(p.st!=='walk'||p.clk)return;const d=Math.hypot(p.x-x,(p.y-40)-y);if(d<46&&d<bd){bd=d;hit=p}});
+  if(hit){hit.clk=1;hit.dec=1;if(Math.random()<.8){hit.st='door';bub(hit,'好啊！')}else bub(hit,'不要～')}});
+function bub(p,t){p.bt=t;p.bl=2.2}
+function spawn(){const tk=pickType(S.district),dir=Math.random()<.5?1:-1;B.ppl.push({tk,x:dir>0?-40:1320,y:470+Math.random()*60,dir,v:60+Math.random()*50,st:'walk',ph:Math.random()*6,dec:0,clk:0,bl:0});B.walk++}
+function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(!B.pause){dt*=B.spd;step(dt)}draw();if(B.end){finish();return}raf=requestAnimationFrame(loop)}
+function step(dt){
+  B.t+=dt/DAY;const open=B.t<1;
+  const rate=1.6*DIST[S.district].tr*(S.items.sign?1.25:1)*(S.flyer>0?1.4:1);
+  if(open){B.acc+=dt*rate;while(B.acc>1){B.acc--;spawn()}}
+  const pIn=Math.max(.05,Math.min(.7,.16+S.rep*.004+B.menu.length*.02));
+  B.ppl.forEach(p=>{p.ph+=dt*8;if(p.bl>0)p.bl-=dt;
+    if(p.st==='walk'||p.st==='leave'){p.x+=p.dir*p.v*dt;if(p.st==='walk'&&!p.dec&&Math.abs(p.x-DX)<25){p.dec=1;if(open&&Math.random()<pIn)p.st='door'}}
+    else if(p.st==='door'){const tx=DX;p.x+=Math.sign(tx-p.x)*Math.min(Math.abs(tx-p.x),130*dt);p.y+=(470-p.y)*Math.min(1,dt*3);
+      if(Math.abs(tx-p.x)<4){if(B.q.length<8&&open){p.st='queue';B.q.push(p)}else{p.st='leave';p.dir=1;bub(p,'人好多…');S.rep=Math.max(0,S.rep-.4);B.repd-=.4;B.lost++}}}
+    else if(p.st==='queue'){const i=B.q.indexOf(p),tx=DX-60-i*36;p.x+=Math.sign(tx-p.x)*Math.min(Math.abs(tx-p.x),110*dt);p.y+=(462-p.y)*Math.min(1,dt*3)}});
+  const spd=S.items.shaker?1.3:1;
+  B.st.forEach(w=>{if(w.cur){w.left-=dt;if(w.left<=0){serve(w);w.cur=null}}else if(B.q.length){w.cur=B.q.shift();w.cur.st='wait';w.left=2.2/((1+.25*(w.s.lv-1))*spd)}});
+  if(!open){B.q.forEach(p=>{p.st='leave';p.dir=1;bub(p,'打烊了？')});B.q=[]}
+  B.ppl=B.ppl.filter(p=>p.x>-80&&p.x<1360);
+  if(!open&&!B.st.some(w=>w.cur)&&B.ppl.every(p=>p.st==='walk'||p.st==='leave'))B.end=true;
+  const h=10+Math.min(1,B.t)*12;$('#bClock').textContent=String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60/10)*10).padStart(2,'0');
+  $('#bSub').textContent='來客 '+B.cnt+' 杯・人氣 '+Math.round(S.rep);$('#bMoney').textContent='今日營收 '+fmt(B.rev)}
+function serve(w){const p=w.cur;let best=-1,bs=-1e9,be;const lvb=2*(w.s.lv-1);
+  B.menu.forEach((r,i)=>{const e=evaluate(p.tk,r,B.an[i],S.rep,lvb);if(e.sc>bs){bs=e.sc;best=i;be=e}});
+  p.st='leave';p.dir=Math.random()<.5?1:-1;
+  const ex=S.items.manual?2:1;
+  if(bs<38){const t=be.why==='kidAlc'?say('kidAlc'):be.why==='pricey'?say('pricey'):'沒有我想喝的…';bub(p,t);S.rep=Math.max(0,S.rep-.3);B.repd-=.3;
+    if(be.why==='kidAlc'&&S.district==='sch'){S.rep=Math.max(0,S.rep-2);B.repd-=2;tick('有家長投訴你在學區賣酒！人氣下降');}else tick(TYPES[p.tk].n+'：'+t);return}
+  const r=B.menu[best],a=B.an[best],c=a.cost*(S.items.fridge?.85:1);B.rev+=r.price;B.cost+=c;B.cnt++;B.sold[r.name]=(B.sold[r.name]||0)+1;
+  const d=Math.max(-1,Math.min(1,(bs-55)/40));S.rep=Math.max(0,Math.min(100,S.rep+d));B.repd+=d;const t=say(be.why);bub(p,t);p.cup=a.color;tick(TYPES[p.tk].n+'買了「'+r.name+'」：'+t);
+  w.s.exp+=ex;if(NEED[w.s.lv]&&w.s.exp>=NEED[w.s.lv]&&w.s.lv<5){w.s.exp-=NEED[w.s.lv];w.s.lv++;tick(w.s.name+' 升到 '+w.s.lv+' 級了！');}}
+
+function finish(){cancelAnimationFrame(raf);
+  const wage=S.staff.reduce((s,x)=>s+x.wage,0),rent=DIST[S.district].rent,net=B.rev-B.cost-wage-rent;
+  S.money+=net;const day=S.day;S.day++;if(S.flyer>0)S.flyer--;save();
+  const rows=Object.entries(B.sold).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c} 杯</td></tr>`).join('')||'<tr><td>一杯都沒賣出去…</td><td></td></tr>';
+  const html=`<h3>第 ${day} 天營業報告</h3><table class="rt">${rows}</table><table class="rt" style="margin-top:12px">
+  <tr><td>營收</td><td>${fmt(B.rev)}</td></tr><tr><td>材料成本</td><td>-${fmt(B.cost)}</td></tr><tr><td>員工薪水</td><td>-${fmt(wage)}</td></tr><tr><td>房租（${DIST[S.district].n}）</td><td>-${fmt(rent)}</td></tr>
+  <tr><td><b>今日淨利</b></td><td><b style="color:${net>=0?'var(--mint)':'var(--pink)'}">${fmt(net)}</b></td></tr><tr><td>人氣變化</td><td>${B.repd>=0?'+':''}${B.repd.toFixed(1)}</td></tr>
+  <tr><td>路過 ${B.walk} 人・客滿走掉</td><td>${B.lost} 人</td></tr></table>`;
+  B=null;
+  if(S.money<-30000){modal(html+'<p style="color:var(--pink)"><b>負債太多，店倒了……</b>再接再厲，開一家新店吧！</p>',[{t:'回標題',c:'pk',f:()=>{try{localStorage.removeItem(KEY)}catch(e){}show('title')}}]);return}
+  modal(html+(S.money<0?'<p style="color:var(--pink)">戶頭已經是負的了，負債超過 $30,000 就會倒店！</p>':''),[{t:'回到店裡',c:'pk',f:enterHub}])}
+
+/* ---------- drawing ---------- */
+function sky(t){const k=[[0,[159,211,255]],[.55,[180,220,255]],[.8,[255,176,128]],[1,[60,60,120]]];let a=k[0],b=k[k.length-1];for(let i=0;i<k.length-1;i++)if(t>=k[i][0]&&t<=k[i+1][0]){a=k[i];b=k[i+1]}
+  const f=(t-a[0])/((b[0]-a[0])||1);return 'rgb('+a[1].map((c,i)=>Math.round(c+(b[1][i]-c)*f)).join(',')+')'}
+function rr(x,y,w,h,r,f){cx.fillStyle=f;cx.beginPath();cx.roundRect(x,y,w,h,r);cx.fill()}
+function bg(){const t=Math.min(1,B.t);cx.fillStyle=sky(t);cx.fillRect(0,0,1280,560);
+  const d=S.district;
+  if(d==='biz')[[0,120,150],[170,60,120],[300,150,110],[860,90,140],[1020,40,120],[1150,130,130]].forEach(([x,y,w])=>{rr(x,y,w,460-y,6,'#7b8fbf');cx.fillStyle='#cfe0ff';for(let yy=y+16;yy<430;yy+=34)for(let xx=x+14;xx<x+w-20;xx+=30)cx.fillRect(xx,yy,16,20)});
+  if(d==='home')[[20,250],[200,250],[880,250],[1060,250]].forEach(([x,y])=>{rr(x,y,160,210,4,'#fff1d6');cx.fillStyle='#e0675a';cx.beginPath();cx.moveTo(x-14,y+4);cx.lineTo(x+80,y-70);cx.lineTo(x+174,y+4);cx.fill();rr(x+56,y+130,46,80,4,'#b07a4f');cx.fillStyle='#bfe0ff';cx.fillRect(x+20,y+40,40,36);cx.fillRect(x+100,y+40,40,36)});
+  if(d==='ind'){rr(20,240,380,220,4,'#8a7a66');rr(90,120,40,130,4,'#6e6152');rr(220,160,40,90,4,'#6e6152');cx.fillStyle='#ffffff88';[[110,100,22],[130,70,28],[240,140,18]].forEach(([x,y,r])=>{cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()});rr(880,280,380,180,4,'#a08d74');cx.fillStyle='#5a4e40';for(let x=900;x<1240;x+=60)cx.fillRect(x,320,40,30)}
+  if(d==='sch'){rr(10,220,400,240,4,'#f0e6d2');rr(170,170,80,60,4,'#e0675a');cx.fillStyle='#fff';cx.beginPath();cx.arc(210,200,18,0,7);cx.fill();cx.fillStyle='#bcd9ff';for(let x=30;x<390;x+=60)cx.fillRect(x,260,40,40);rr(880,230,380,230,4,'#f0e6d2');cx.fillStyle='#bcd9ff';for(let x=900;x<1240;x+=60)cx.fillRect(x,270,40,40);cx.strokeStyle='#555';cx.lineWidth=3;cx.beginPath();cx.moveTo(1240,120);cx.lineTo(1240,230);cx.stroke();rr(1240,120,40,24,2,'#ff6f9c')}
+  cx.fillStyle='#d9c3a5';cx.fillRect(0,440,1280,120);cx.fillStyle='#cdb592';for(let x=0;x<1280;x+=64)cx.fillRect(x,440,2,120);
+  cx.fillStyle='#8f8f8f';cx.fillRect(0,540,1280,20)}
+function shop(){const x0=460,x1=880;rr(x0,150,x1-x0,300,8,'#fff6e8');
+  rr(x0+30,166,x1-x0-60,62,14,'#7a4a2b');cx.fillStyle='#fff';cx.font='34px Huninn,sans-serif';cx.textAlign='center';cx.fillText(S.shop,(x0+x1)/2,210);
+  for(let i=0;i<12;i++){cx.fillStyle=i%2?'#fff':'#ff6f9c';cx.beginPath();const w=(x1-x0+20)/12,x=x0-10+i*w;cx.moveTo(x,244);cx.lineTo(x+w,244);cx.lineTo(x+w,280);cx.arc(x+w/2,280,w/2,0,Math.PI);cx.fill()}
+  rr(x0+20,300,250,130,10,'#bfe6ff');
+  B.st.forEach((w,i)=>{const hx=x0+60+i*58,hy=356;person(hx,hy+50,{shirt:'#ff6f9c',hair:['#3b2a20','#2b2b2b','#6b3b2a','#e8e8e8','#5a3a2a'][w.s.look||0],acc:''},0,1,true);
+    if(w.cur){cx.save();cx.translate(hx+22,hy-6);cx.rotate(Math.sin(performance.now()/60)*.5);rr(-7,-14,14,24,4,'#fff');cx.restore()}
+    cx.fillStyle='#7a4a2b';cx.font='13px Huninn,sans-serif';cx.fillText('Lv'+w.s.lv,hx,hy-44)});
+  rr(x0+20,400,250,30,6,'#a8673f');
+  rr(DX-36,300,72,150,8,'#a8673f');rr(DX-28,310,56,60,6,'#bfe6ff');cx.fillStyle='#ffe9cc';cx.beginPath();cx.arc(DX+22,385,4,0,7);cx.fill();
+  rr(x1-90,300,70,110,10,'#ffe9cc');cx.fillStyle='#7a4a2b';cx.font='16px Huninn,sans-serif';cx.fillText('今日菜單',x1-55,322);
+  B.menu.forEach((r,i)=>{cx.font='13px Huninn,sans-serif';cx.fillText(r.name.slice(0,5),x1-55,344+i*18)})}
+function person(x,y,T,ph,sc,still){cx.save();cx.translate(x,y);cx.scale(sc,sc);const sw=still?0:Math.sin(ph)*6;
+  cx.fillStyle='#00000022';cx.beginPath();cx.ellipse(0,0,18,5,0,0,7);cx.fill();
+  cx.strokeStyle='#4a3428';cx.lineWidth=6;cx.lineCap='round';cx.beginPath();cx.moveTo(-6,-20);cx.lineTo(-6-sw,-2);cx.moveTo(6,-20);cx.lineTo(6+sw,-2);cx.stroke();
+  rr(-15,-46,30,30,10,T.shirt);
+  if(T.acc==='tie'){cx.fillStyle='#e63946';cx.beginPath();cx.moveTo(0,-44);cx.lineTo(4,-30);cx.lineTo(0,-24);cx.lineTo(-4,-30);cx.fill()}
+  if(T.acc==='apron')rr(-10,-38,20,22,4,'#fff');
+  if(T.acc==='pack')rr(-20,-44,8,22,4,'#e0675a');
+  if(T.acc==='bag')rr(14,-34,12,12,3,'#c9447a');
+  if(T.acc==='cane'){cx.strokeStyle='#7a4a2b';cx.lineWidth=3;cx.beginPath();cx.moveTo(20,-30);cx.lineTo(22,0);cx.stroke()}
+  cx.fillStyle='#ffe0c2';cx.beginPath();cx.arc(0,-66,22,0,7);cx.fill();
+  cx.fillStyle=T.hair;cx.beginPath();cx.arc(0,-70,22,Math.PI*1.02,Math.PI*1.98);cx.fill();
+  if(T.acc==='helmet'){cx.fillStyle='#ffcf3f';cx.beginPath();cx.arc(0,-72,24,Math.PI,0);cx.fill();cx.fillRect(-26,-73,52,5)}
+  cx.fillStyle='#3a2418';cx.beginPath();cx.arc(-8,-64,3,0,7);cx.arc(8,-64,3,0,7);cx.fill();
+  cx.fillStyle='#ff9bb5';cx.beginPath();cx.arc(-13,-57,4,0,7);cx.arc(13,-57,4,0,7);cx.fill();
+  cx.restore()}
+function draw(){if(!B)return;bg();shop();
+  [...B.ppl].sort((a,b)=>a.y-b.y).forEach(p=>{const T=TYPES[p.tk];const sc=T.kid?(p.tk==='kid'?.78:.92):1;person(p.x,p.y,T,p.ph,sc,p.st==='queue'||p.st==='wait');
+    if(p.cup){rr(p.x+12,p.y-50*sc,12,18,3,p.cup);cx.fillStyle='#ff6f9c';cx.fillRect(p.x+17,p.y-58*sc,2,10)}
+    if(p.st==='walk'&&!p.clk&&!p.dec&&B.t<1){cx.fillStyle='#ffffffaa';cx.beginPath();cx.arc(p.x,p.y-112*sc,5,0,7);cx.fill()}
+    if(p.bl>0){cx.font='16px Huninn,sans-serif';const w=cx.measureText(p.bt).width+20,bx=Math.max(4,Math.min(1276-w,p.x-w/2)),by=p.y-130*sc;
+      cx.globalAlpha=Math.min(1,p.bl*2);rr(bx,by,w,30,12,'#fff');cx.fillStyle='#3a2418';cx.textAlign='center';cx.fillText(p.bt,bx+w/2,by+21);cx.globalAlpha=1}});
+  if(B.pause){cx.fillStyle='#0006';cx.fillRect(0,0,1280,560);cx.fillStyle='#fff';cx.font='60px Huninn,sans-serif';cx.textAlign='center';cx.fillText('暫停中',640,280)}}
+if(!load())$('#bCont').disabled=true;
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
